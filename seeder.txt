@@ -1,0 +1,133 @@
+-- SEED DATA for database: veterinary
+-- Passwords are plain text (university project).
+--
+-- Sample logins (Name / Password):
+--   admin / 123          -> Admin
+--   reception / 123      -> Receptionist
+--   Dr Karim / 123       -> Veterinarian
+--   Dr Sara / 123        -> Veterinarian
+--   Rahim Khan / 123     -> PetOwner
+--   Nusrat Jahan / 123   -> PetOwner
+--
+-- Run AFTER sql.txt. Uses name lookups so IDENTITY gaps do not break seeding.
+
+USE veterinary;
+GO
+
+DECLARE @pwd NVARCHAR(255) = '123';
+DECLARE @ansAdmin NVARCHAR(255) = 'BlueSky';
+DECLARE @ansReception NVARCHAR(255) = 'GreenLeaf';
+DECLARE @ansKarim NVARCHAR(255) = 'CatLover';
+DECLARE @ansSara NVARCHAR(255) = 'DogLover';
+DECLARE @ansRahim NVARCHAR(255) = 'Dhaka';
+DECLARE @ansNusrat NVARCHAR(255) = 'Sylhet';
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'admin')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('admin', @pwd, @ansAdmin, 'admin@vet.com', '01700000001', 'Admin');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'reception')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('reception', @pwd, @ansReception, 'reception@vet.com', '01700000002', 'Receptionist');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'Dr Karim')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('Dr Karim', @pwd, @ansKarim, 'karim@vet.com', '01700000003', 'Veterinarian');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'Dr Sara')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('Dr Sara', @pwd, @ansSara, 'sara@vet.com', '01700000004', 'Veterinarian');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'Rahim Khan')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('Rahim Khan', @pwd, @ansRahim, 'rahim@gmail.com', '01700000005', 'PetOwner');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Name = 'Nusrat Jahan')
+INSERT INTO Users (Name, Password, SecurityAnswer, Email, Phone, Role) VALUES
+('Nusrat Jahan', @pwd, @ansNusrat, 'nusrat@gmail.com', '01700000006', 'PetOwner');
+
+DECLARE @karimUserId INT = (SELECT Id FROM Users WHERE Name = 'Dr Karim');
+DECLARE @saraUserId INT = (SELECT Id FROM Users WHERE Name = 'Dr Sara');
+DECLARE @rahimId INT = (SELECT Id FROM Users WHERE Name = 'Rahim Khan');
+DECLARE @nusratId INT = (SELECT Id FROM Users WHERE Name = 'Nusrat Jahan');
+
+IF @karimUserId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Veterinarians WHERE UserId = @karimUserId)
+INSERT INTO Veterinarians (UserId, Specialization, LicenseNumber) VALUES
+(@karimUserId, 'General Pet Care', 'VET-1001');
+
+IF @saraUserId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Veterinarians WHERE UserId = @saraUserId)
+INSERT INTO Veterinarians (UserId, Specialization, LicenseNumber) VALUES
+(@saraUserId, 'Surgery', 'VET-1002');
+
+DECLARE @karimDoctorId INT = (SELECT Id FROM Veterinarians WHERE UserId = @karimUserId);
+DECLARE @saraDoctorId INT = (SELECT Id FROM Veterinarians WHERE UserId = @saraUserId);
+
+IF @rahimId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Pets WHERE Name = 'Tommy' AND OwnerId = @rahimId)
+INSERT INTO Pets (Name, PetType, Breed, Age, Gender, OwnerId) VALUES
+('Tommy', 'Dog', 'Local', 3, 'Male', @rahimId);
+
+IF @rahimId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Pets WHERE Name = 'Mimi' AND OwnerId = @rahimId)
+INSERT INTO Pets (Name, PetType, Breed, Age, Gender, OwnerId) VALUES
+('Mimi', 'Cat', 'Persian', 2, 'Female', @rahimId);
+
+IF @nusratId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Pets WHERE Name = 'Buddy' AND OwnerId = @nusratId)
+INSERT INTO Pets (Name, PetType, Breed, Age, Gender, OwnerId) VALUES
+('Buddy', 'Dog', 'German Shepherd', 4, 'Male', @nusratId);
+
+DECLARE @tommyId INT = (SELECT TOP 1 Id FROM Pets WHERE Name = 'Tommy' AND OwnerId = @rahimId);
+DECLARE @mimiId INT = (SELECT TOP 1 Id FROM Pets WHERE Name = 'Mimi' AND OwnerId = @rahimId);
+DECLARE @buddyId INT = (SELECT TOP 1 Id FROM Pets WHERE Name = 'Buddy' AND OwnerId = @nusratId);
+
+IF @tommyId IS NOT NULL AND @karimDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Appointments WHERE PetId = @tommyId AND DoctorId = @karimDoctorId AND AppointmentDate = '2026-03-16' AND AppointmentTime = '10:00 AM')
+INSERT INTO Appointments (PetId, DoctorId, AppointmentDate, AppointmentTime, Status) VALUES
+(@tommyId, @karimDoctorId, '2026-03-16', '10:00 AM', 'Pending');
+
+IF @mimiId IS NOT NULL AND @karimDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Appointments WHERE PetId = @mimiId AND DoctorId = @karimDoctorId AND AppointmentDate = '2026-03-16' AND AppointmentTime = '11:00 AM')
+INSERT INTO Appointments (PetId, DoctorId, AppointmentDate, AppointmentTime, Status) VALUES
+(@mimiId, @karimDoctorId, '2026-03-16', '11:00 AM', 'In Progress');
+
+IF @buddyId IS NOT NULL AND @saraDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Appointments WHERE PetId = @buddyId AND DoctorId = @saraDoctorId AND AppointmentDate = '2026-03-17' AND AppointmentTime = '09:30 AM')
+INSERT INTO Appointments (PetId, DoctorId, AppointmentDate, AppointmentTime, Status) VALUES
+(@buddyId, @saraDoctorId, '2026-03-17', '09:30 AM', 'Completed');
+
+DECLARE @buddyApptId INT = (
+    SELECT TOP 1 Id FROM Appointments
+    WHERE PetId = @buddyId AND DoctorId = @saraDoctorId AND AppointmentDate = '2026-03-17'
+);
+
+-- Future follow-up so it still appears as pending.
+IF @buddyId IS NOT NULL AND @saraDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM MedicalRecords WHERE PetId = @buddyId AND Diagnosis = 'Skin infection')
+INSERT INTO MedicalRecords (PetId, DoctorId, AppointmentId, Diagnosis, TreatmentDetails, VisitDate, FollowUpDate, Status) VALUES
+(@buddyId, @saraDoctorId, @buddyApptId, 'Skin infection', 'Antibiotic cream and rest', '2026-03-17', DATEADD(DAY, 14, CAST(GETDATE() AS DATE)), 'Active');
+
+DECLARE @recordId INT = (SELECT TOP 1 Id FROM MedicalRecords WHERE PetId = @buddyId AND Diagnosis = 'Skin infection');
+
+IF @recordId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Prescriptions WHERE RecordId = @recordId AND MedicineName = 'Antibiotic Cream')
+INSERT INTO Prescriptions (RecordId, MedicineName, Dosage, Instructions, DurationDays, PrescriptionDate, Status) VALUES
+(@recordId, 'Antibiotic Cream', 'Apply 2 times daily', 'Clean area before use', 7, '2026-03-17', 'Active');
+
+IF @tommyId IS NOT NULL AND @karimDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM VaccinationRecords WHERE PetId = @tommyId AND VaccineName = 'Rabies')
+INSERT INTO VaccinationRecords (PetId, DoctorId, VaccineName, VaccinationDate, NextDueDate, Status) VALUES
+(@tommyId, @karimDoctorId, 'Rabies', '2026-01-10', '2027-01-10', 'Active');
+
+IF @buddyId IS NOT NULL AND @saraDoctorId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM VaccinationRecords WHERE PetId = @buddyId AND VaccineName = 'DHPP')
+INSERT INTO VaccinationRecords (PetId, DoctorId, VaccineName, VaccinationDate, NextDueDate, Status) VALUES
+(@buddyId, @saraDoctorId, 'DHPP', '2026-02-05', '2027-02-05', 'Active');
+
+IF @nusratId IS NOT NULL AND @buddyId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Payments WHERE OwnerId = @nusratId AND PetId = @buddyId AND Amount = 1500.00)
+INSERT INTO Payments (OwnerId, PetId, Amount, PaymentDate, Note) VALUES
+(@nusratId, @buddyId, 1500.00, '2026-03-17', 'Checkup fee');
+
+IF @rahimId IS NOT NULL AND @tommyId IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM Payments WHERE OwnerId = @rahimId AND PetId = @tommyId AND Amount = 800.00)
+INSERT INTO Payments (OwnerId, PetId, Amount, PaymentDate, Note) VALUES
+(@rahimId, @tommyId, 800.00, '2026-01-10', 'Rabies vaccine');
+GO

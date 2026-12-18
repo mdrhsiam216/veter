@@ -1,0 +1,98 @@
+-- DATABASE: veterinary (run on a fresh / empty database)
+
+IF DB_ID('veterinary') IS NULL
+    CREATE DATABASE veterinary;
+GO
+USE veterinary;
+GO
+
+CREATE TABLE Users (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL,
+    Password NVARCHAR(255) NOT NULL,
+    SecurityAnswer NVARCHAR(255),
+    Email NVARCHAR(100) NULL,
+    Phone NVARCHAR(50) NULL,
+    Role NVARCHAR(50) NOT NULL
+);
+
+CREATE TABLE Veterinarians (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL,
+    Specialization NVARCHAR(100) NULL,
+    LicenseNumber NVARCHAR(100) NULL,
+    FOREIGN KEY (UserId) REFERENCES Users(Id)
+);
+
+CREATE TABLE Pets (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL,
+    PetType NVARCHAR(50) NULL,
+    Breed NVARCHAR(100) NULL,
+    Age INT NULL,
+    Gender NVARCHAR(20) NULL,
+    OwnerId INT NOT NULL,
+    FOREIGN KEY (OwnerId) REFERENCES Users(Id)
+);
+
+CREATE TABLE Appointments (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    PetId INT NOT NULL,
+    DoctorId INT NOT NULL,
+    AppointmentDate DATE NULL,
+    AppointmentTime NVARCHAR(50) NULL,
+    Status NVARCHAR(50) NULL,
+    FOREIGN KEY (PetId) REFERENCES Pets(Id),
+    FOREIGN KEY (DoctorId) REFERENCES Veterinarians(Id)
+);
+
+CREATE TABLE MedicalRecords (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    PetId INT NOT NULL,
+    DoctorId INT NOT NULL,
+    AppointmentId INT NULL,
+    Diagnosis NVARCHAR(255) NULL,
+    TreatmentDetails NVARCHAR(500) NULL,
+    VisitDate DATE NULL,
+    FollowUpDate DATE NULL,
+    Status NVARCHAR(50) NULL,
+    FOREIGN KEY (PetId) REFERENCES Pets(Id),
+    FOREIGN KEY (DoctorId) REFERENCES Veterinarians(Id),
+    FOREIGN KEY (AppointmentId) REFERENCES Appointments(Id)
+);
+
+CREATE TABLE Prescriptions (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    RecordId INT NOT NULL,
+    MedicineName NVARCHAR(100) NULL,
+    Dosage NVARCHAR(100) NULL,
+    Instructions NVARCHAR(255) NULL,
+    DurationDays INT NULL,
+    PrescriptionDate DATE NULL,
+    Status NVARCHAR(50) NULL,
+    FOREIGN KEY (RecordId) REFERENCES MedicalRecords(Id)
+);
+
+CREATE TABLE VaccinationRecords (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    PetId INT NOT NULL,
+    DoctorId INT NOT NULL,
+    VaccineName NVARCHAR(100) NULL,
+    VaccinationDate DATE NULL,
+    NextDueDate DATE NULL,
+    Status NVARCHAR(50) NULL,
+    FOREIGN KEY (PetId) REFERENCES Pets(Id),
+    FOREIGN KEY (DoctorId) REFERENCES Veterinarians(Id)
+);
+
+CREATE TABLE Payments (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    OwnerId INT NOT NULL,
+    PetId INT NULL,
+    Amount DECIMAL(18,2) NULL,
+    PaymentDate DATE NULL,
+    Note NVARCHAR(255) NULL,
+    FOREIGN KEY (OwnerId) REFERENCES Users(Id),
+    FOREIGN KEY (PetId) REFERENCES Pets(Id)
+);
+GO

@@ -1,0 +1,9 @@
+bin/
+obj/
+*.exe
+*.pdb
+*.cache
+*.resources
+.vs/
+*.user
+*.suo
